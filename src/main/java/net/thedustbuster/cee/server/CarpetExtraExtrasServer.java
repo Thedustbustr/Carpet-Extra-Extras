@@ -71,9 +71,18 @@ public final class CarpetExtraExtrasServer implements CarpetExtension, ModInitia
   }
 
   @Override
+  public void onServerLoadedWorlds(MinecraftServer server) {
+    rules.forEach(rule -> rule.onServerLoadedWorlds(server));
+  }
+
+  @Override
   public void onTick(MinecraftServer server) {
     rules.forEach(CEE_Rule::onTick);
     TickDelayManager.tick();
+  }
+
+  public static void onPlayerJoining(MinecraftServer server, ServerPlayer player) {
+    rules.forEach(rule -> rule.onPlayerJoining(server, player));
   }
 
   @Override

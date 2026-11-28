@@ -4,6 +4,7 @@ import carpet.CarpetServer;
 import carpet.patches.EntityPlayerMPFake;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
@@ -13,14 +14,12 @@ import net.thedustbuster.cee.server.CarpetExtraExtrasSettings;
 import net.thedustbuster.cee.server.adaptors.carpet.LoggerHelper;
 import net.thedustbuster.cee.server.adaptors.minecraft.text.TextBuffer;
 import net.thedustbuster.libs.core.classloading.LoadAtRuntime;
-import net.thedustbuster.libs.func.option.Option;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static net.thedustbuster.libs.func.option.None.None;
 import static net.thedustbuster.libs.func.option.Option.Option;
 
 @LoadAtRuntime
@@ -33,8 +32,24 @@ public final class CarpetBotTeam implements CEE_Rule {
   }
 
   @Override
-  public void onPlayerLoggedIn(ServerPlayer player) {
-    updateTeam();
+  public void onServerLoadedWorlds(MinecraftServer server) {
+    removeTeam(server.getScoreboard(), CarpetExtraExtrasSettings.carpetBotTeamName);
+    if (CarpetExtraExtrasSettings.carpetBotTeam) updateTeam(server);
+  }
+
+  @Override
+  public void onPlayerJoining(MinecraftServer server, ServerPlayer player) {
+    if (!CarpetExtraExtrasSettings.carpetBotTeam) return;
+
+    Scoreboard scoreboard = server.getScoreboard();
+    String name = player.getScoreboardName();
+
+    if (isBot(player)) scoreboard.addPlayerToTeam(name, getOrCreateTeam(scoreboard));
+    else {
+      Option(scoreboard.getPlayersTeam(name))
+        .filter(team -> team.getName().equals(CarpetExtraExtrasSettings.carpetBotTeamName))
+        .whenDefined(team -> scoreboard.removePlayerFromTeam(name, team));
+    }
   }
 
   public static boolean isBot(Player player) {
@@ -51,54 +66,8 @@ public final class CarpetBotTeam implements CEE_Rule {
     return LoggerHelper.createText(text);
   }
 
-  // ###################### [ Team ] ###################### \\
-  private static Option<PlayerTeam> team = None();
-
   public static int getBots() {
     return getBotPlayers().size();
-  }
-
-  public static PlayerTeam getTeam() {
-    return team.getOrElse(() -> {
-      updateTeam();
-      return team.getOrThrow(() -> new IllegalStateException("Failed to load carpet bot team"));
-    });
-  }
-
-  private static Scoreboard getScoreboard() {
-    return CarpetExtraExtrasServer.getMinecraftServer()
-      .getOrThrow(() -> new IllegalStateException("Minecraft Server is not ready"))
-      .getScoreboard();
-  }
-
-  public static void updateTeam() {
-    Scoreboard scoreboard = getScoreboard();
-
-    // The previous team may be registered under an old name if carpetBotTeamName changed
-    team.filter(t -> scoreboard.getPlayerTeam(t.getName()) == t).whenDefined(scoreboard::removePlayerTeam);
-
-    team = Option(scoreboard.getPlayerTeam(CarpetExtraExtrasSettings.carpetBotTeamName));
-    team.whenDefined(scoreboard::removePlayerTeam);
-
-    if (CarpetExtraExtrasSettings.carpetBotTeam) {
-      createTeam();
-      updatePlayers();
-    }
-  }
-
-  private static void createTeam() {
-    team = Option(getScoreboard().addPlayerTeam(CarpetExtraExtrasSettings.carpetBotTeamName));
-    team.whenDefined(CarpetBotTeam::updateTeamProperties);
-  }
-
-  private static void updateTeamProperties(PlayerTeam team) {
-    team.setPlayerPrefix(Component.literal(CarpetExtraExtrasSettings.carpetBotTeamPrefix + " ").withStyle(CarpetExtraExtrasSettings.carpetBotTeamPrefixColor));
-    team.setColor(Optional.of(CarpetExtraExtrasSettings.carpetBotTeamColor));
-  }
-
-  private static void updatePlayers() {
-    getBotPlayers().forEach(player ->
-      team.whenDefined(t -> getScoreboard().addPlayerToTeam(player.getScoreboardName(), t)));
   }
 
   private static Set<ServerPlayer> getBotPlayers() {
@@ -107,5 +76,32 @@ public final class CarpetBotTeam implements CEE_Rule {
         .filter(CarpetBotTeam::isBot)
         .collect(Collectors.toSet()))
       .getOrElse(Set.of());
+  }
+
+  public static void updateTeam(MinecraftServer server) {
+    Scoreboard scoreboard = server.getScoreboard();
+    PlayerTeam team = getOrCreateTeam(scoreboard);
+
+    updateTeamProperties(team);
+    server.getPlayerList().getPlayers().stream()
+      .filter(CarpetBotTeam::isBot)
+      .forEach(bot -> scoreboard.addPlayerToTeam(bot.getScoreboardName(), team));
+  }
+
+  public static void removeTeam(Scoreboard scoreboard, String name) {
+    Option(scoreboard.getPlayerTeam(name)).whenDefined(scoreboard::removePlayerTeam);
+  }
+
+  private static PlayerTeam getOrCreateTeam(Scoreboard scoreboard) {
+    return Option(scoreboard.getPlayerTeam(CarpetExtraExtrasSettings.carpetBotTeamName)).getOrElse(() -> {
+      PlayerTeam team = scoreboard.addPlayerTeam(CarpetExtraExtrasSettings.carpetBotTeamName);
+      updateTeamProperties(team);
+      return team;
+    });
+  }
+
+  private static void updateTeamProperties(PlayerTeam team) {
+    team.setPlayerPrefix(Component.literal(CarpetExtraExtrasSettings.carpetBotTeamPrefix + " ").withStyle(CarpetExtraExtrasSettings.carpetBotTeamPrefixColor));
+    team.setColor(Optional.of(CarpetExtraExtrasSettings.carpetBotTeamColor));
   }
 }

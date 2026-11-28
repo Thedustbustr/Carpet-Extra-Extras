@@ -29,7 +29,15 @@ public class CarpetExtraExtrasSettings {
   private static void updateTeam() {
     // Prevents updating teams on startup
     if (CarpetExtraExtrasServer.getMinecraftServer().isEmpty()) return;
-    CarpetExtraExtrasServer.runOnServerThread(_ -> CarpetBotTeam.updateTeam());
+    // Validators run before the new value is set, so this has to be scheduled
+    CarpetExtraExtrasServer.runOnServerThread(server -> {
+      if (carpetBotTeam) CarpetBotTeam.updateTeam(server);
+    });
+  }
+
+  private static void removeTeam(String name) {
+    if (CarpetExtraExtrasServer.getMinecraftServer().isEmpty()) return;
+    CarpetExtraExtrasServer.runOnServerThread(server -> CarpetBotTeam.removeTeam(server.getScoreboard(), name));
   }
 
   // ###################### [ Type Conversion ] ###################### \\
@@ -153,7 +161,8 @@ public class CarpetExtraExtrasSettings {
   private static class CarpetBotTeamValidator extends Validator<Boolean> {
     @Override
     public Boolean validate(CommandSourceStack source, CarpetRule<Boolean> changingRule, Boolean newValue, String userInput) {
-      updateTeam();
+      if (newValue) updateTeam();
+      else removeTeam(carpetBotTeamName);
       return newValue;
     }
   }
@@ -162,6 +171,7 @@ public class CarpetExtraExtrasSettings {
     @Override
     public String validate(@Nullable CommandSourceStack source, CarpetRule<String> changingRule, String newValue, String userInput) {
       if (newValue.length() > MAX_TEAM_NAME_LENGTH) return null;
+      if (carpetBotTeam && !newValue.equals(carpetBotTeamName)) removeTeam(carpetBotTeamName);
       updateTeam();
       return newValue;
     }

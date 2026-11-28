@@ -3,11 +3,11 @@
   "package": "net.thedustbuster.cee.mixins",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "server.PlayerListMixin",
     "server.carpet.HUDControllerMixin",
     "server.carpet.LoggerRegistryMixin",
     "server.commands.ServerPlayerMixin",
     "server.rules.beaconbeam.BeaconBlockEntityMixin",
-    "server.rules.carpetbots.PlayerMixin",
     "server.rules.carpetbots.SleepStatusMixin",
     "server.rules.pistonpushdesync.PistonMovingBlockEntityMixin",
     "server.rules.pistonpushdesync.ServerGamePacketListenerImplAccessor",
