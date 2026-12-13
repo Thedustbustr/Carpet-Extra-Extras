@@ -2,12 +2,15 @@ package net.thedustbuster.cee.server.commands;
 
 import carpet.utils.CommandHelper;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.protocol.common.ClientboundTransferPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.thedustbuster.cee.server.CarpetExtraExtrasServer;
@@ -23,6 +26,7 @@ import net.thedustbuster.libs.func.option.Option;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,10 +50,10 @@ public final class WarpCommand implements CEE_Command {
   @Override
   public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     dispatcher.register(literal("warp")
-      .requires(player -> CommandHelper.canUseCommand(player, CarpetExtraExtrasSettings.commandWarp))
-      .then(argument("destination", StringArgumentType.word())
-        .suggests(this::suggestDestinations)
-        .executes(c -> executeCommand(c.getSource(), StringArgumentType.getString(c, "destination")))
+      .requires(CommandHelper.commandPermission(() -> CarpetExtraExtrasSettings.commandWarp))
+      .then(argument("destination", StringArgument.word())
+        .suggests(((ServerOnlyCustomSuggestion) this::suggestDestinations).toBrigadier())
+        .executes(c -> executeCommand(c.getSource(), StringArgument.getString(c, "destination")))
       )
     );
   }
@@ -74,7 +78,7 @@ public final class WarpCommand implements CEE_Command {
                 .build()
             );
 
-            TickDelayManager.executeIn(5, () -> player.connection.send(new ClientboundTransferPacket(hostname, port.getOrElse(25565))));
+            TickDelayManager.executeIn(5, () -> player.connection.send(new ClientboundTransferPacket(hostname, port.getOrElse(25565), Map.of())));
             return 1;
           })).getOrElse(() -> {
             source.sendFailure(text("Invalid destination '%s'".formatted(alias), ChatFormatting.RED));
@@ -84,7 +88,7 @@ public final class WarpCommand implements CEE_Command {
     }).getOrHandle(_ -> 0);
   }
 
-  private CompletableFuture<Suggestions> suggestDestinations(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+  private CompletableFuture<Suggestions> suggestDestinations(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
     parseWarpDestinations().fold(
       _ -> new ArrayList<String>(),
       destinations -> destinations.stream().map(d -> d.match((alias, _, _) -> alias)).toList()

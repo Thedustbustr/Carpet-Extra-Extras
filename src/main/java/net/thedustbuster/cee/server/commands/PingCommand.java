@@ -23,7 +23,7 @@ public final class PingCommand implements CEE_Command {
   @Override
   public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     dispatcher.register(literal("ping")
-      .requires(player -> CommandHelper.canUseCommand(player, CarpetExtraExtrasSettings.commandPing))
+      .requires(CommandHelper.commandPermission(() -> CarpetExtraExtrasSettings.commandPing))
       .executes(c -> executeCommand(c.getSource()))
     );
   }

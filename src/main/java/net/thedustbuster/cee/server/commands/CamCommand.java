@@ -65,7 +65,7 @@ public final class CamCommand implements CEE_Command {
   @Override
   public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     final LiteralCommandNode<CommandSourceStack> camCommand = dispatcher.register(literal("cam")
-      .requires(player -> CommandHelper.canUseCommand(player, CarpetExtraExtrasSettings.commandCam))
+      .requires(CommandHelper.commandPermission(() -> CarpetExtraExtrasSettings.commandCam))
       .executes(c -> {
         executeCommand(c.getSource());
         return 1;
@@ -74,7 +74,7 @@ public final class CamCommand implements CEE_Command {
 
     // Alias for "cam" command
     dispatcher.register(literal("c")
-      .requires(player -> CommandHelper.canUseCommand(player, CarpetExtraExtrasSettings.commandCam))
+      .requires(CommandHelper.commandPermission(() -> CarpetExtraExtrasSettings.commandCam))
       .executes(c -> dispatcher.execute(camCommand.getLiteral(), c.getSource()))); // Manual call because .redirect() will not work
   }
 
