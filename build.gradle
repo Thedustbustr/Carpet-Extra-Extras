@@ -22,7 +22,7 @@ repositories {
     maven { url 'https://gitlab.com/api/v4/projects/76147521/packages/maven' }
 }
 
-version = project.mod_version
+version = "${project.minecraft_version}-${project.mod_version}"
 group = project.maven_group
 
 base {
