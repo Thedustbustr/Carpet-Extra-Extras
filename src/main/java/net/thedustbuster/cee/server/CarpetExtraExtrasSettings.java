@@ -16,20 +16,26 @@ import static net.thedustbuster.cee.server.adaptors.minecraft.text.TextBuffer.te
 
 public class CarpetExtraExtrasSettings {
   public static final String MOD = "CarpetExtraExtras";
-  public static final String FEATURE = "Feature";
-  public static final String BUGFIX = "Bugfix";
-  public static final String LTS = "LTS";
-  public static final String COMMAND = "Command";
-  public static final String VANILLA = "Vanilla";
-  public static final String OPTIMIZATION = "Optimization";
-  public static final String EXPERIMENTAL = "Experimental";
+  public static final String FEATURE = "feature";
+  public static final String BUGFIX = "bugfix";
+  public static final String LTS = "lts";
+  public static final String COMMAND = "command";
+  public static final String VANILLA = "vanilla";
+  public static final String OPTIMIZATION = "optimization";
+  public static final String EXPERIMENTAL = "experimental";
   public static final int MAX_TEAM_NAME_LENGTH = 64;
   public static final int MAX_TEAM_PREFIX_LENGTH = 16;
 
   private static void updateTeam() {
-    // Prevents updating teams on startup
     if (CarpetExtraExtrasServer.getMinecraftServer().isEmpty()) return;
-    CarpetExtraExtrasServer.runOnServerThread(_ -> CarpetBotTeam.updateTeam());
+    CarpetExtraExtrasServer.runOnServerThread(server -> {
+      if (carpetBotTeam) CarpetBotTeam.updateTeam(server);
+    });
+  }
+
+  private static void removeTeam(String name) {
+    if (CarpetExtraExtrasServer.getMinecraftServer().isEmpty()) return;
+    CarpetExtraExtrasServer.runOnServerThread(server -> CarpetBotTeam.removeTeam(server.getScoreboard(), name));
   }
 
   // ###################### [ Type Conversion ] ###################### \\
@@ -153,7 +159,8 @@ public class CarpetExtraExtrasSettings {
   private static class CarpetBotTeamValidator extends Validator<Boolean> {
     @Override
     public Boolean validate(CommandSourceStack source, CarpetRule<Boolean> changingRule, Boolean newValue, String userInput) {
-      updateTeam();
+      if (newValue) updateTeam();
+      else removeTeam(carpetBotTeamName);
       return newValue;
     }
   }
@@ -162,6 +169,7 @@ public class CarpetExtraExtrasSettings {
     @Override
     public String validate(@Nullable CommandSourceStack source, CarpetRule<String> changingRule, String newValue, String userInput) {
       if (newValue.length() > MAX_TEAM_NAME_LENGTH) return null;
+      if (carpetBotTeam && !newValue.equals(carpetBotTeamName)) removeTeam(carpetBotTeamName);
       updateTeam();
       return newValue;
     }
