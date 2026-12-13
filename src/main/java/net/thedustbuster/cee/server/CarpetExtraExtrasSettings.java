@@ -16,20 +16,18 @@ import static net.thedustbuster.cee.server.adaptors.minecraft.text.TextBuffer.te
 
 public class CarpetExtraExtrasSettings {
   public static final String MOD = "CarpetExtraExtras";
-  public static final String FEATURE = "Feature";
-  public static final String BUGFIX = "Bugfix";
-  public static final String LTS = "LTS";
+  public static final String FEATURE = "feature";
+  public static final String BUGFIX = "bugfix";
+  public static final String LTS = "lts";
   public static final String COMMAND = "command";
-  public static final String VANILLA = "Vanilla";
-  public static final String OPTIMIZATION = "Optimization";
-  public static final String EXPERIMENTAL = "Experimental";
+  public static final String VANILLA = "vanilla";
+  public static final String OPTIMIZATION = "optimization";
+  public static final String EXPERIMENTAL = "experimental";
   public static final int MAX_TEAM_NAME_LENGTH = 64;
   public static final int MAX_TEAM_PREFIX_LENGTH = 16;
 
   private static void updateTeam() {
-    // Prevents updating teams on startup
     if (CarpetExtraExtrasServer.getMinecraftServer().isEmpty()) return;
-    // Validators run before the new value is set, so this has to be scheduled
     CarpetExtraExtrasServer.runOnServerThread(server -> {
       if (carpetBotTeam) CarpetBotTeam.updateTeam(server);
     });
