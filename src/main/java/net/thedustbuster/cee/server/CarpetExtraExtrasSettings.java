@@ -19,7 +19,7 @@ public class CarpetExtraExtrasSettings {
   public static final String FEATURE = "Feature";
   public static final String BUGFIX = "Bugfix";
   public static final String LTS = "LTS";
-  public static final String COMMAND = "Command";
+  public static final String COMMAND = "command";
   public static final String VANILLA = "Vanilla";
   public static final String OPTIMIZATION = "Optimization";
   public static final String EXPERIMENTAL = "Experimental";
